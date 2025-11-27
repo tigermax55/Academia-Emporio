@@ -101,3 +101,147 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Plataforma de streaming de cursos 'Academia Emporio' con Google Auth, Stripe subscriptions y sistema de bloqueo de contenido según suscripción"
+
+backend:
+  - task: "Health check API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "GET /api/ returns healthy status"
+
+  - task: "Categories API"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/categories.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Returns 23 categories with id, name, icon, course_count"
+
+  - task: "Courses API with lock status"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/courses.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Returns courses with is_locked based on user subscription status"
+
+  - task: "Subscription plans API"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/subscriptions.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Returns 2 plans: category (18€) and complete (27€)"
+
+  - task: "Auth session storage"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/auth.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/auth/session stores user session from Emergent Auth"
+
+  - task: "Stripe checkout creation"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/subscriptions.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/subscriptions/checkout creates Stripe checkout session"
+
+  - task: "Video presigned URL endpoint"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/courses.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/courses/{course_id}/lessons/{lesson_id}/video - returns mock response when MinIO not configured"
+
+frontend:
+  - task: "Landing page with all sections"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Hero, Video, Categories, Featured Courses, Pricing, Testimonials, FAQ, CTA all visible"
+
+  - task: "Catalog page with courses"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/CatalogPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Fetches courses from backend API, shows lock status"
+
+  - task: "Checkout success page"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/CheckoutSuccessPage.jsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Polls payment status and updates user subscription"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Categories API"
+    - "Courses API with lock status"
+    - "Subscription plans API"
+    - "Auth session storage"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Backend implementation complete for Academia Emporio. Need to test: 1) Categories API returns all 23 categories, 2) Courses API returns courses with is_locked status, 3) Subscription plans returns 2 plans, 4) Auth session storage works correctly. Use curl commands to test endpoints. For auth endpoints, create a test session in MongoDB first."
