@@ -116,6 +116,9 @@ backend:
       - working: true
         agent: "main"
         comment: "GET /api/ returns healthy status"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/health returns status=healthy, database=connected, stripe=initialized. Health check working correctly."
 
   - task: "Categories API"
     implemented: true
