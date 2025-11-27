@@ -207,6 +207,18 @@ backend:
         agent: "testing"
         comment: "✅ TESTED: Video endpoint returns **mocked** response as MinIO not configured. Endpoint structure correct, will work when MinIO is connected to Raspberry Pi storage."
 
+  - task: "Featured courses API"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/courses.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/courses/featured returns 7 featured courses correctly filtered. Lock status working properly based on authentication."
+
 frontend:
   - task: "Landing page with all sections"
     implemented: true
