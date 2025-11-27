@@ -134,15 +134,18 @@ backend:
 
   - task: "Courses API with lock status"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/courses.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Returns courses with is_locked based on user subscription status"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/courses returns 20 courses. Without auth: all courses show is_locked=true. With complete subscription: all courses show is_locked=false. Lock status logic working correctly."
 
   - task: "Subscription plans API"
     implemented: true
