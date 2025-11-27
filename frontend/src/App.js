@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
 
@@ -20,17 +20,24 @@ import CTASection from './components/sections/CTASection';
 
 // Pages
 import CatalogPage from './pages/CatalogPage';
+import CheckoutSuccessPage from './pages/CheckoutSuccessPage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Auth Context
+export const AuthContext = createContext(null);
+
+export const useAuth = () => useContext(AuthContext);
+
 // Landing Page Component
-const LandingPage = ({ user, onLogin, onLogout, onSelectPlan }) => {
+const LandingPage = ({ onSelectPlan }) => {
+  const { user, login } = useAuth();
+  
   return (
     <div className="min-h-screen bg-black">
-      <Header user={user} onLogin={onLogin} onLogout={onLogout} />
       <main>
-        <HeroSection onGetStarted={onLogin} />
+        <HeroSection onGetStarted={login} />
         <VideoSection />
         <CategoriesSection />
         <FeaturedCoursesSection user={user} />
@@ -38,7 +45,7 @@ const LandingPage = ({ user, onLogin, onLogout, onSelectPlan }) => {
         <PricingSection onSelectPlan={onSelectPlan} />
         <UpcomingSection />
         <FAQSection />
-        <CTASection onGetStarted={onLogin} />
+        <CTASection onGetStarted={login} />
       </main>
       <Footer />
       <WhatsAppButton />
@@ -63,6 +70,7 @@ const AppRouter = () => {
 
         if (sessionId) {
           // Process new session
+          setLoading(true);
           await processSessionId(sessionId);
           // Clean URL fragment
           window.history.replaceState(null, '', window.location.pathname);
@@ -138,12 +146,51 @@ const AppRouter = () => {
     }
   };
 
-  const handleSelectPlan = (planId) => {
+  const handleSelectPlan = async (planId, categoryId = null) => {
     if (!user) {
       handleLogin();
-    } else {
-      // Navigate to checkout
-      navigate(`/checkout/${planId}`);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/subscriptions/checkout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          plan_id: planId,
+          category_id: categoryId,
+          origin_url: window.location.origin
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Redirect to Stripe checkout
+        window.location.href = data.checkout_url;
+      } else {
+        const error = await response.json();
+        alert(error.detail || 'Error al crear el checkout');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      alert('Error al procesar el pago');
+    }
+  };
+
+  const refreshUser = async () => {
+    try {
+      const response = await fetch(`${API}/auth/me`, {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const userData = await response.json();
+        setUser(userData);
+      }
+    } catch (error) {
+      console.error('Error refreshing user:', error);
     }
   };
 
@@ -158,30 +205,32 @@ const AppRouter = () => {
     );
   }
 
+  const authValue = {
+    user,
+    setUser,
+    login: handleLogin,
+    logout: handleLogout,
+    refreshUser
+  };
+
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          <LandingPage
-            user={user}
-            onLogin={handleLogin}
-            onLogout={handleLogout}
-            onSelectPlan={handleSelectPlan}
-          />
-        }
-      />
-      <Route
-        path="/catalogo"
-        element={
-          <CatalogPage
-            user={user}
-            onLogin={handleLogin}
-            onLogout={handleLogout}
-          />
-        }
-      />
-    </Routes>
+    <AuthContext.Provider value={authValue}>
+      <Header user={user} onLogin={handleLogin} onLogout={handleLogout} />
+      <Routes>
+        <Route
+          path="/"
+          element={<LandingPage onSelectPlan={handleSelectPlan} />}
+        />
+        <Route
+          path="/catalogo"
+          element={<CatalogPage onSelectPlan={handleSelectPlan} />}
+        />
+        <Route
+          path="/checkout/success"
+          element={<CheckoutSuccessPage />}
+        />
+      </Routes>
+    </AuthContext.Provider>
   );
 };
 

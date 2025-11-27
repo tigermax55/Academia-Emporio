@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Lock, Star, Users, Clock, Search, Filter, X, ChevronDown } from 'lucide-react';
-import { COURSES, CATEGORIES } from '../data/mock';
-import Header from '../components/layout/Header';
+import { Lock, Star, Users, Clock, Search, X, ChevronDown } from 'lucide-react';
+import { useAuth } from '../App';
 import Footer from '../components/layout/Footer';
 import WhatsAppButton from '../components/ui/WhatsAppButton';
 
-const CourseCard = ({ course, isLocked = true }) => {
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const CourseCard = ({ course }) => {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -20,11 +22,11 @@ const CourseCard = ({ course, isLocked = true }) => {
         <img
           src={course.image}
           alt={course.title}
-          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${isLocked ? 'brightness-50' : ''}`}
+          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${course.is_locked ? 'brightness-50' : ''}`}
         />
         
         {/* Lock Overlay */}
-        {isLocked && (
+        {course.is_locked && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60">
             <div className="w-14 h-14 bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center">
               <Lock className="w-6 h-6 text-white/70" />
@@ -70,38 +72,75 @@ const CourseCard = ({ course, isLocked = true }) => {
 
         {/* Button */}
         <button
-          disabled={isLocked}
+          disabled={course.is_locked}
           className={`w-full py-3 text-sm font-medium transition-all ${
-            isLocked
+            course.is_locked
               ? 'bg-white/5 text-white/40 cursor-not-allowed'
               : 'bg-[#D4AF37] text-black hover:bg-[#F4D03F]'
           }`}
         >
-          {isLocked ? 'Desbloquear con Suscripción' : 'Acceder al Curso'}
+          {course.is_locked ? 'Desbloquear con Suscripción' : 'Acceder al Curso'}
         </button>
       </div>
     </motion.div>
   );
 };
 
-const CatalogPage = ({ user, onLogin, onLogout }) => {
+const CatalogPage = ({ onSelectPlan }) => {
+  const { user, login } = useAuth();
+  const [courses, setCourses] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [showFilters, setShowFilters] = useState(false);
 
-  const filteredCourses = COURSES.filter(course => {
+  // Fetch courses and categories from backend
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [coursesRes, categoriesRes] = await Promise.all([
+          fetch(`${API}/courses`, { credentials: 'include' }),
+          fetch(`${API}/categories`)
+        ]);
+
+        if (coursesRes.ok) {
+          const coursesData = await coursesRes.json();
+          setCourses(coursesData.courses);
+        }
+
+        if (categoriesRes.ok) {
+          const categoriesData = await categoriesRes.json();
+          setCategories(categoriesData.categories);
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [user]); // Refetch when user changes
+
+  const filteredCourses = courses.filter(course => {
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          course.instructor.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || course.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-black pt-20 flex items-center justify-center">
+        <div className="w-12 h-12 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-black">
-      <Header user={user} onLogin={onLogin} onLogout={onLogout} />
-      
+    <div className="min-h-screen bg-black pt-20">
       {/* Hero */}
-      <section className="pt-32 pb-16 bg-black">
+      <section className="pt-12 pb-16 bg-black">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -146,7 +185,7 @@ const CatalogPage = ({ user, onLogin, onLogout }) => {
                 className="appearance-none bg-white/5 border border-white/10 text-white px-4 py-3 pr-10 focus:outline-none focus:border-[#D4AF37]/50 transition-colors min-w-[200px]"
               >
                 <option value="all" className="bg-black">Todas las categorías</option>
-                {CATEGORIES.map(cat => (
+                {categories.map(cat => (
                   <option key={cat.id} value={cat.id} className="bg-black">
                     {cat.name}
                   </option>
@@ -158,13 +197,13 @@ const CatalogPage = ({ user, onLogin, onLogout }) => {
 
           {/* Results Count */}
           <p className="text-white/50 text-sm mb-6">
-            Mostrando {filteredCourses.length} de {COURSES.length} cursos
+            Mostrando {filteredCourses.length} de {courses.length} cursos
           </p>
 
           {/* Course Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredCourses.map((course) => (
-              <CourseCard key={course.id} course={course} isLocked={!user?.subscription} />
+              <CourseCard key={course.id} course={course} />
             ))}
           </div>
 
@@ -185,7 +224,7 @@ const CatalogPage = ({ user, onLogin, onLogout }) => {
           )}
 
           {/* CTA Banner */}
-          {!user?.subscription && (
+          {user && user.subscription?.status !== 'active' && (
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -198,9 +237,34 @@ const CatalogPage = ({ user, onLogin, onLogout }) => {
               <p className="text-white/60 mb-6">
                 Acceso ilimitado a más de 100 cursos premium. Cancela cuando quieras.
               </p>
-              <Link to="/#precios" className="btn-gold inline-block">
-                Ver Planes de Suscripción
-              </Link>
+              <button
+                onClick={() => onSelectPlan('complete')}
+                className="btn-gold inline-block"
+              >
+                Suscribirme Ahora
+              </button>
+            </motion.div>
+          )}
+
+          {!user && (
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mt-16 p-8 bg-gradient-to-r from-[#D4AF37]/10 to-transparent border border-[#D4AF37]/30 text-center"
+            >
+              <h3 className="font-display text-2xl font-bold text-white mb-2">
+                Inicia sesión para acceder a los cursos
+              </h3>
+              <p className="text-white/60 mb-6">
+                Regístrate con Google y desbloquea todo el contenido premium.
+              </p>
+              <button
+                onClick={login}
+                className="btn-gold inline-block"
+              >
+                Acceder con Google
+              </button>
             </motion.div>
           )}
         </div>

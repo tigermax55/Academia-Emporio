@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Lock, Star, Users, Clock, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { COURSES } from '../../data/mock';
+import { useAuth } from '../../App';
 
-const CourseCard = ({ course, isLocked = true }) => {
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const CourseCard = ({ course }) => {
   return (
     <motion.div
       whileHover={{ y: -8 }}
@@ -15,11 +18,11 @@ const CourseCard = ({ course, isLocked = true }) => {
         <img
           src={course.image}
           alt={course.title}
-          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${isLocked ? 'brightness-50' : ''}`}
+          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${course.is_locked ? 'brightness-50' : ''}`}
         />
         
         {/* Lock Overlay */}
-        {isLocked && (
+        {course.is_locked && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60">
             <div className="w-14 h-14 bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center">
               <Lock className="w-6 h-6 text-white/70" />
@@ -65,22 +68,54 @@ const CourseCard = ({ course, isLocked = true }) => {
 
         {/* Button */}
         <button
-          disabled={isLocked}
+          disabled={course.is_locked}
           className={`w-full py-3 text-sm font-medium transition-all ${
-            isLocked
+            course.is_locked
               ? 'bg-white/5 text-white/40 cursor-not-allowed'
               : 'bg-[#D4AF37] text-black hover:bg-[#F4D03F]'
           }`}
         >
-          {isLocked ? 'Desbloquear con Suscripción' : 'Acceder al Curso'}
+          {course.is_locked ? 'Desbloquear con Suscripción' : 'Acceder al Curso'}
         </button>
       </div>
     </motion.div>
   );
 };
 
-const FeaturedCoursesSection = ({ user }) => {
-  const featuredCourses = COURSES.filter(c => c.featured).slice(0, 4);
+const FeaturedCoursesSection = () => {
+  const { user } = useAuth();
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchFeaturedCourses = async () => {
+      try {
+        const response = await fetch(`${API}/courses/featured`, {
+          credentials: 'include'
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setCourses(data.courses.slice(0, 4));
+        }
+      } catch (error) {
+        console.error('Error fetching featured courses:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFeaturedCourses();
+  }, [user]);
+
+  if (loading) {
+    return (
+      <section className="relative py-24 bg-[#0a0a0a]">
+        <div className="max-w-7xl mx-auto px-4 text-center">
+          <div className="w-12 h-12 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin mx-auto" />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="relative py-24 bg-[#0a0a0a]">
@@ -116,13 +151,13 @@ const FeaturedCoursesSection = ({ user }) => {
           transition={{ duration: 0.6, delay: 0.2 }}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          {featuredCourses.map((course) => (
-            <CourseCard key={course.id} course={course} isLocked={!user?.subscription} />
+          {courses.map((course) => (
+            <CourseCard key={course.id} course={course} />
           ))}
         </motion.div>
 
         {/* CTA Banner */}
-        {!user?.subscription && (
+        {(!user || user.subscription?.status !== 'active') && (
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
