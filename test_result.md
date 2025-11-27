@@ -149,15 +149,18 @@ backend:
 
   - task: "Subscription plans API"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/subscriptions.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Returns 2 plans: category (18€) and complete (27€)"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/subscriptions/plans returns exactly 2 plans with correct prices - category plan (18€) and complete plan (27€). All plan details and features included."
 
   - task: "Auth session storage"
     implemented: true
