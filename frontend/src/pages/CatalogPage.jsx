@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Lock, Star, Users, Clock, Search, Filter, X, ChevronDown } from 'lucide-react';
-import { COURSES, CATEGORIES } from '../../data/mock';
-import Header from '../layout/Header';
-import Footer from '../layout/Footer';
-import WhatsAppButton from '../ui/WhatsAppButton';
+import { COURSES, CATEGORIES } from '../data/mock';
+import Header from '../components/layout/Header';
+import Footer from '../components/layout/Footer';
+import WhatsAppButton from '../components/ui/WhatsAppButton';
 
 const CourseCard = ({ course, isLocked = true }) => {
   return (
