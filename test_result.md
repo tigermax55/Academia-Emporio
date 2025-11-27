@@ -194,15 +194,18 @@ backend:
 
   - task: "Video presigned URL endpoint"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/courses.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "GET /api/courses/{course_id}/lessons/{lesson_id}/video - returns mock response when MinIO not configured"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Video endpoint returns **mocked** response as MinIO not configured. Endpoint structure correct, will work when MinIO is connected to Raspberry Pi storage."
 
 frontend:
   - task: "Landing page with all sections"
