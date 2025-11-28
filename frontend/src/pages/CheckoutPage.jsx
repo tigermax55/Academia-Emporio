@@ -16,6 +16,13 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     const initiateCheckout = async () => {
+      console.log('CheckoutPage useEffect:', { 
+        hasUser: !!user, 
+        authProcessing, 
+        loginAttempted: loginAttemptedRef.current,
+        checkoutAttempted: checkoutAttemptedRef.current 
+      });
+
       // If authentication is being processed, wait
       if (authProcessing) {
         console.log('Authentication in progress, waiting...');
