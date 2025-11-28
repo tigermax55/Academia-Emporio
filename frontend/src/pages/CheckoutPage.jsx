@@ -89,20 +89,16 @@ const CheckoutPage = () => {
     );
   }
 
-  // Check if waiting for auth completion
-  const hashParams = new URLSearchParams(window.location.hash.slice(1));
-  const waitingForAuth = hashParams.has('session_id') && !user;
-
   return (
     <div className="min-h-screen bg-black flex items-center justify-center">
       <div className="text-center">
         <Loader2 className="w-12 h-12 text-[#D4AF37] mx-auto mb-4 animate-spin" />
         <h1 className="text-xl font-semibold text-white mb-2">
-          {waitingForAuth ? 'Completando autenticación...' : 
+          {authProcessing ? 'Completando autenticación...' : 
            processing ? 'Preparando tu suscripción...' : 'Cargando...'}
         </h1>
         <p className="text-white/60">
-          {waitingForAuth ? 'Validando tu sesión' : 'Serás redirigido a la pasarela de pago de Stripe'}
+          {authProcessing ? 'Validando tu sesión' : 'Serás redirigido a la pasarela de pago de Stripe'}
         </p>
       </div>
     </div>
