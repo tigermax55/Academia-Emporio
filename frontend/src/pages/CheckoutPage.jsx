@@ -37,16 +37,18 @@ const CheckoutPage = () => {
       }
 
       // If already subscribed, go to catalog
-      if (user.subscription?.status === 'active') {
+      if (user && user.subscription?.status === 'active') {
         alert('Ya tienes una suscripción activa');
         navigate('/catalogo');
         return;
       }
 
-      // Create checkout session
-      setProcessing(true);
-      try {
-        console.log('Creating checkout session for:', user.email);
+      // Create checkout session only if we have a user and haven't tried yet
+      if (user && !checkoutAttemptedRef.current) {
+        checkoutAttemptedRef.current = true;
+        setProcessing(true);
+        try {
+          console.log('Creating checkout session for:', user.email);
         const response = await fetch(`${API}/subscriptions/checkout`, {
           method: 'POST',
           headers: {
