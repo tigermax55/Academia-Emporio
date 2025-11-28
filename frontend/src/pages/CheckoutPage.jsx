@@ -11,10 +11,24 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [waitingForAuth, setWaitingForAuth] = useState(true);
 
   useEffect(() => {
     const initiateCheckout = async () => {
-      // If not logged in, redirect to login with checkout intent
+      // Check if there's a session_id being processed from URL hash
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      const sessionId = hashParams.get('session_id');
+      
+      if (sessionId) {
+        // Session is being processed, wait for user to be set
+        console.log('Session ID detected, waiting for authentication to complete...');
+        setWaitingForAuth(true);
+        return;
+      }
+      
+      setWaitingForAuth(false);
+
+      // If not logged in and no session_id, redirect to login with checkout intent
       if (!user) {
         console.log('No user, redirecting to login...');
         login(true); // true = go to checkout after login
