@@ -128,7 +128,11 @@ const AppRouter = () => {
     }
   };
 
-  const handleLogin = () => {
+  const handleLogin = (returnToCheckout = false) => {
+    // If returnToCheckout is true, save intent to localStorage
+    if (returnToCheckout) {
+      localStorage.setItem('pendingCheckout', 'complete');
+    }
     const redirectUrl = encodeURIComponent(window.location.origin + '/catalogo');
     window.location.href = `https://auth.emergentagent.com/?redirect=${redirectUrl}`;
   };
@@ -140,15 +144,40 @@ const AppRouter = () => {
         credentials: 'include'
       });
       setUser(null);
+      localStorage.removeItem('pendingCheckout');
       navigate('/');
     } catch (error) {
       console.error('Logout error:', error);
     }
   };
 
+  // Check for pending checkout after login
+  useEffect(() => {
+    const checkPendingCheckout = async () => {
+      const pendingCheckout = localStorage.getItem('pendingCheckout');
+      if (pendingCheckout && user) {
+        localStorage.removeItem('pendingCheckout');
+        // Trigger checkout
+        await handleSelectPlan(pendingCheckout);
+      }
+    };
+    
+    if (user && !loading) {
+      checkPendingCheckout();
+    }
+  }, [user, loading]);
+
   const handleSelectPlan = async (planId, categoryId = null) => {
     if (!user) {
-      handleLogin();
+      // Save checkout intent and redirect to login
+      handleLogin(true);
+      return;
+    }
+
+    // Check if already subscribed
+    if (user.subscription?.status === 'active') {
+      alert('Ya tienes una suscripción activa');
+      navigate('/catalogo');
       return;
     }
 
