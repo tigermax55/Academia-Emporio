@@ -115,29 +115,12 @@ async def get_status_checks():
     return status_checks
 
 
-# Stripe webhook endpoint
-@api_router.post("/webhook/stripe")
-async def stripe_webhook(request: Request):
-    """Handle Stripe webhook events"""
-    try:
-        body = await request.body()
-        signature = request.headers.get("Stripe-Signature")
-        
-        from routes.subscriptions import stripe_checkout
-        if stripe_checkout:
-            webhook_response = await stripe_checkout.handle_webhook(body, signature)
-            logger.info(f"Webhook received: {webhook_response.event_type}")
-            return {"status": "success", "event_type": webhook_response.event_type}
-        
-        return {"status": "stripe not initialized"}
-    except Exception as e:
-        logger.error(f"Webhook error: {e}")
-        return {"status": "error", "message": str(e)}
-
-
 # Include all routers
 api_router.include_router(auth_router)
 api_router.include_router(subscriptions_router)
+api_router.include_router(courses_router)
+api_router.include_router(categories_router)
+api_router.include_router(webhook_router)
 api_router.include_router(courses_router)
 api_router.include_router(categories_router)
 
