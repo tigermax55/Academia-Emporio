@@ -266,7 +266,8 @@ const AppRouter = () => {
     login: handleLogin,
     logout: handleLogout,
     refreshUser,
-    getAuthHeaders
+    getAuthHeaders,
+    authProcessing
   };
 
   return (
