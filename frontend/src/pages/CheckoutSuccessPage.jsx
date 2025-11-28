@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, Loader2, XCircle, ArrowRight } from 'lucide-react';
-import { useAuth } from '../App';
+import { useAuth, getAuthHeaders } from '../App';
 import Footer from '../components/layout/Footer';
 import WhatsAppButton from '../components/ui/WhatsAppButton';
 
@@ -28,7 +28,7 @@ const CheckoutSuccessPage = () => {
     const pollPaymentStatus = async () => {
       try {
         const response = await fetch(`${API}/subscriptions/status/${sessionId}`, {
-          credentials: 'include'
+          headers: getAuthHeaders()
         });
 
         if (response.ok) {
