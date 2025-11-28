@@ -1,5 +1,5 @@
 import React, { useState, useEffect, createContext, useContext, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import './App.css';
 
 // Layout Components
@@ -30,9 +30,18 @@ export const AuthContext = createContext(null);
 
 export const useAuth = () => useContext(AuthContext);
 
+// Helper to get auth headers
+export const getAuthHeaders = () => {
+  const token = localStorage.getItem('session_token');
+  if (token) {
+    return { 'Authorization': `Bearer ${token}` };
+  }
+  return {};
+};
+
 // Landing Page Component
 const LandingPage = ({ onSelectPlan }) => {
-  const { user, login } = useAuth();
+  const { user } = useAuth();
   
   return (
     <div className="min-h-screen bg-black">
@@ -57,22 +66,19 @@ const LandingPage = ({ onSelectPlan }) => {
 const AppRouter = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [checkoutPending, setCheckoutPending] = useState(false);
   const navigate = useNavigate();
 
   // Function to create checkout session
-  const createCheckoutSession = useCallback(async (currentUser) => {
-    if (!currentUser) return;
-    
-    console.log('Creating checkout session for user:', currentUser.email);
+  const createCheckoutSession = useCallback(async () => {
+    console.log('Creating checkout session...');
     
     try {
       const response = await fetch(`${API}/subscriptions/checkout`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...getAuthHeaders()
         },
-        credentials: 'include',
         body: JSON.stringify({
           plan_id: 'complete',
           origin_url: window.location.origin
@@ -81,8 +87,7 @@ const AppRouter = () => {
 
       if (response.ok) {
         const data = await response.json();
-        console.log('Checkout URL:', data.checkout_url);
-        // Redirect to Stripe checkout
+        console.log('Redirecting to Stripe:', data.checkout_url);
         window.location.href = data.checkout_url;
       } else {
         const error = await response.json();
@@ -98,7 +103,9 @@ const AppRouter = () => {
   // Process session after Google login
   const processSessionId = useCallback(async (sessionId) => {
     try {
-      console.log('Processing session ID...');
+      console.log('Processing session ID from Google login...');
+      
+      // Get session data from Emergent Auth
       const response = await fetch(
         'https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data',
         {
@@ -110,24 +117,31 @@ const AppRouter = () => {
 
       if (response.ok) {
         const sessionData = await response.json();
-        console.log('Session data received:', sessionData.email);
+        console.log('Got session data for:', sessionData.email);
         
-        // Store session in backend
+        // Store session in our backend
         const storeResponse = await fetch(`${API}/auth/session`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          credentials: 'include',
           body: JSON.stringify(sessionData)
         });
 
         if (storeResponse.ok) {
           const userData = await storeResponse.json();
-          console.log('User logged in:', userData.email);
+          console.log('Session stored, user:', userData.email);
+          
+          // Save token to localStorage
+          localStorage.setItem('session_token', sessionData.session_token);
+          
           setUser(userData);
           return userData;
+        } else {
+          console.error('Failed to store session');
         }
+      } else {
+        console.error('Failed to get session data from Emergent Auth');
       }
     } catch (error) {
       console.error('Session processing error:', error);
@@ -145,41 +159,50 @@ const AppRouter = () => {
         
         // Check for pending checkout
         const pendingCheckout = localStorage.getItem('pendingCheckout');
-        console.log('Pending checkout:', pendingCheckout);
+        console.log('Checking session... pendingCheckout:', pendingCheckout, 'sessionId:', sessionId ? 'yes' : 'no');
 
         if (sessionId) {
-          console.log('Found session_id in URL, processing...');
-          // Process new session
+          // New login from Google
+          console.log('Processing new Google login...');
           const userData = await processSessionId(sessionId);
+          
           // Clean URL fragment
           window.history.replaceState(null, '', window.location.pathname);
           
-          // If there was a pending checkout and user is now logged in
-          if (pendingCheckout && userData) {
-            console.log('User logged in with pending checkout, redirecting to Stripe...');
+          if (userData && pendingCheckout) {
+            console.log('Login successful with pending checkout, redirecting to Stripe...');
             localStorage.removeItem('pendingCheckout');
             setLoading(false);
-            // Small delay to ensure state is updated
-            setTimeout(() => createCheckoutSession(userData), 500);
+            // Small delay then redirect to checkout
+            setTimeout(() => createCheckoutSession(), 1000);
             return;
           }
         } else {
-          // Check existing session
-          const response = await fetch(`${API}/auth/me`, {
-            credentials: 'include'
-          });
-          if (response.ok) {
-            const userData = await response.json();
-            console.log('Existing session found:', userData.email);
-            setUser(userData);
+          // Check existing session from localStorage
+          const token = localStorage.getItem('session_token');
+          if (token) {
+            console.log('Found existing session token, validating...');
+            const response = await fetch(`${API}/auth/me`, {
+              headers: getAuthHeaders()
+            });
             
-            // Check for pending checkout with existing session
-            if (pendingCheckout) {
-              console.log('Existing user with pending checkout, redirecting to Stripe...');
-              localStorage.removeItem('pendingCheckout');
-              setLoading(false);
-              setTimeout(() => createCheckoutSession(userData), 500);
-              return;
+            if (response.ok) {
+              const userData = await response.json();
+              console.log('Existing session valid for:', userData.email);
+              setUser(userData);
+              
+              // Check for pending checkout with existing session
+              if (pendingCheckout) {
+                console.log('Existing user with pending checkout, redirecting to Stripe...');
+                localStorage.removeItem('pendingCheckout');
+                setLoading(false);
+                setTimeout(() => createCheckoutSession(), 500);
+                return;
+              }
+            } else {
+              // Token expired, clear it
+              console.log('Session token expired, clearing...');
+              localStorage.removeItem('session_token');
             }
           }
         }
@@ -206,10 +229,11 @@ const AppRouter = () => {
     try {
       await fetch(`${API}/auth/logout`, {
         method: 'POST',
-        credentials: 'include'
+        headers: getAuthHeaders()
       });
-      setUser(null);
+      localStorage.removeItem('session_token');
       localStorage.removeItem('pendingCheckout');
+      setUser(null);
       navigate('/');
     } catch (error) {
       console.error('Logout error:', error);
@@ -220,27 +244,24 @@ const AppRouter = () => {
     console.log('handleSelectPlan called, user:', user?.email);
     
     if (!user) {
-      // Not logged in - save intent and redirect to login
       console.log('No user, redirecting to login with checkout intent');
       handleLogin(true);
       return;
     }
 
-    // Check if already subscribed
     if (user.subscription?.status === 'active') {
       alert('Ya tienes una suscripción activa');
       navigate('/catalogo');
       return;
     }
 
-    // User is logged in, create checkout session
-    await createCheckoutSession(user);
+    await createCheckoutSession();
   }, [user, handleLogin, navigate, createCheckoutSession]);
 
   const refreshUser = useCallback(async () => {
     try {
       const response = await fetch(`${API}/auth/me`, {
-        credentials: 'include'
+        headers: getAuthHeaders()
       });
       if (response.ok) {
         const userData = await response.json();
@@ -267,7 +288,8 @@ const AppRouter = () => {
     setUser,
     login: handleLogin,
     logout: handleLogout,
-    refreshUser
+    refreshUser,
+    getAuthHeaders
   };
 
   return (
