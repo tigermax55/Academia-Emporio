@@ -61,24 +61,27 @@ const CheckoutPage = () => {
           })
         });
 
-        if (response.ok) {
-          const data = await response.json();
-          console.log('Redirecting to Stripe:', data.checkout_url);
-          window.location.href = data.checkout_url;
-        } else {
-          const errorData = await response.json();
-          setError(errorData.detail || 'Error al crear el checkout');
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Redirecting to Stripe:', data.checkout_url);
+            window.location.href = data.checkout_url;
+          } else {
+            const errorData = await response.json();
+            setError(errorData.detail || 'Error al crear el checkout');
+            setProcessing(false);
+            checkoutAttemptedRef.current = false; // Allow retry on error
+          }
+        } catch (err) {
+          console.error('Checkout error:', err);
+          setError('Error al procesar el pago');
           setProcessing(false);
+          checkoutAttemptedRef.current = false; // Allow retry on error
         }
-      } catch (err) {
-        console.error('Checkout error:', err);
-        setError('Error al procesar el pago');
-        setProcessing(false);
       }
     };
 
     initiateCheckout();
-  }, [user, login, navigate, authProcessing]);
+  }, [user, login, navigate]);
 
   if (error) {
     return (
