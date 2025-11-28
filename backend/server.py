@@ -39,25 +39,28 @@ api_router = APIRouter(prefix="/api")
 # Import and configure route modules
 from routes import (
     auth_router, set_auth_db,
-    subscriptions_router, set_subscriptions_db, init_stripe,
+    subscriptions_router, set_subscriptions_db,
     courses_router, set_courses_db,
-    categories_router
+    categories_router,
+    webhook_router, set_webhook_db
 )
 
 # Initialize databases for each router
 set_auth_db(db)
 set_subscriptions_db(db)
 set_courses_db(db)
-
-# Initialize Stripe
-stripe_api_key = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+set_webhook_db(db)
 
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup"""
-    # Get base URL for webhook (will be set properly in production)
-    webhook_url = os.environ.get('STRIPE_WEBHOOK_URL', 'http://localhost:8001/api/webhook/stripe')
-    init_stripe(stripe_api_key, webhook_url)
+    # Log Stripe configuration status
+    stripe_key = os.environ.get('STRIPE_SECRET_KEY')
+    stripe_price = os.environ.get('STRIPE_PRICE_ID')
+    if stripe_key and stripe_price:
+        logger.info(f"Stripe configured with price: {stripe_price[:20]}...")
+    else:
+        logger.warning("Stripe not fully configured - missing STRIPE_SECRET_KEY or STRIPE_PRICE_ID")
     logger.info("Academia Emporio API started successfully")
     logger.info(f"Stripe initialized with webhook: {webhook_url}")
 
