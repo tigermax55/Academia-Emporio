@@ -91,7 +91,7 @@ const FeaturedCoursesSection = () => {
     const fetchFeaturedCourses = async () => {
       try {
         const response = await fetch(`${API}/courses/featured`, {
-          credentials: 'include'
+          headers: getAuthHeaders()
         });
         if (response.ok) {
           const data = await response.json();
