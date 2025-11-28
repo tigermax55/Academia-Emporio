@@ -21,6 +21,7 @@ import CTASection from './components/sections/CTASection';
 // Pages
 import CatalogPage from './pages/CatalogPage';
 import CheckoutSuccessPage from './pages/CheckoutSuccessPage';
+import CheckoutPage from './pages/CheckoutPage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
