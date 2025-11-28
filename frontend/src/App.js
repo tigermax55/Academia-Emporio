@@ -157,27 +157,14 @@ const AppRouter = () => {
         // Check for session_id in URL fragment (after Google auth redirect)
         const hashParams = new URLSearchParams(window.location.hash.slice(1));
         const sessionId = hashParams.get('session_id');
-        
-        // Check for pending checkout
-        const pendingCheckout = localStorage.getItem('pendingCheckout');
-        console.log('Checking session... pendingCheckout:', pendingCheckout, 'sessionId:', sessionId ? 'yes' : 'no');
 
         if (sessionId) {
           // New login from Google
           console.log('Processing new Google login...');
-          const userData = await processSessionId(sessionId);
+          await processSessionId(sessionId);
           
           // Clean URL fragment
           window.history.replaceState(null, '', window.location.pathname);
-          
-          if (userData && pendingCheckout) {
-            console.log('Login successful with pending checkout, redirecting to Stripe...');
-            localStorage.removeItem('pendingCheckout');
-            setLoading(false);
-            // Small delay then redirect to checkout
-            setTimeout(() => createCheckoutSession(), 1000);
-            return;
-          }
         } else {
           // Check existing session from localStorage
           const token = localStorage.getItem('session_token');
@@ -191,15 +178,6 @@ const AppRouter = () => {
               const userData = await response.json();
               console.log('Existing session valid for:', userData.email);
               setUser(userData);
-              
-              // Check for pending checkout with existing session
-              if (pendingCheckout) {
-                console.log('Existing user with pending checkout, redirecting to Stripe...');
-                localStorage.removeItem('pendingCheckout');
-                setLoading(false);
-                setTimeout(() => createCheckoutSession(), 500);
-                return;
-              }
             } else {
               // Token expired, clear it
               console.log('Session token expired, clearing...');
@@ -215,7 +193,7 @@ const AppRouter = () => {
     };
 
     checkSession();
-  }, [processSessionId, createCheckoutSession]);
+  }, [processSessionId]);
 
   const handleLogin = useCallback((goToCheckout = false) => {
     const redirectPath = goToCheckout ? '/checkout' : '/catalogo';
