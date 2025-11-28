@@ -244,20 +244,9 @@ const AppRouter = () => {
   const handleSelectPlan = useCallback(async (planId) => {
     console.log('handleSelectPlan called, user:', user?.email);
     
-    if (!user) {
-      console.log('No user, redirecting to login with checkout intent');
-      handleLogin(true);
-      return;
-    }
-
-    if (user.subscription?.status === 'active') {
-      alert('Ya tienes una suscripción activa');
-      navigate('/catalogo');
-      return;
-    }
-
-    await createCheckoutSession();
-  }, [user, handleLogin, navigate, createCheckoutSession]);
+    // Always navigate to checkout page - it will handle login if needed
+    navigate('/checkout');
+  }, [navigate]);
 
   const refreshUser = useCallback(async () => {
     try {
