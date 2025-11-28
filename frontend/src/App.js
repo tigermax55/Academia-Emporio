@@ -218,11 +218,9 @@ const AppRouter = () => {
   }, [processSessionId, createCheckoutSession]);
 
   const handleLogin = useCallback((goToCheckout = false) => {
-    if (goToCheckout) {
-      console.log('Setting pending checkout before login');
-      localStorage.setItem('pendingCheckout', 'complete');
-    }
-    const redirectUrl = encodeURIComponent(window.location.origin + '/catalogo');
+    const redirectPath = goToCheckout ? '/checkout' : '/catalogo';
+    const redirectUrl = encodeURIComponent(window.location.origin + redirectPath);
+    console.log('Redirecting to login, after login will go to:', redirectPath);
     window.location.href = `https://auth.emergentagent.com/?redirect=${redirectUrl}`;
   }, []);
 
