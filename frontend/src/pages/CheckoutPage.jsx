@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { useAuth, getAuthHeaders } from '../App';
@@ -11,6 +11,8 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const loginAttemptedRef = useRef(false);
+  const checkoutAttemptedRef = useRef(false);
 
   useEffect(() => {
     const initiateCheckout = async () => {
@@ -20,10 +22,17 @@ const CheckoutPage = () => {
         return;
       }
 
-      // If not logged in, redirect to login with checkout intent
-      if (!user) {
+      // If not logged in and haven't attempted login yet, redirect to login
+      if (!user && !loginAttemptedRef.current) {
         console.log('No user, redirecting to login...');
+        loginAttemptedRef.current = true;
         login(true); // true = go to checkout after login
+        return;
+      }
+
+      // If still no user after login attempt, something went wrong
+      if (!user && loginAttemptedRef.current) {
+        console.log('Login completed but no user found, waiting...');
         return;
       }
 
