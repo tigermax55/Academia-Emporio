@@ -276,7 +276,7 @@ const AppRouter = () => {
         />
         <Route
           path="/checkout/success"
-          element={<CheckoutSuccessPage />}}
+          element={<CheckoutSuccessPage />}
         />
       </Routes>
     </AuthContext.Provider>
