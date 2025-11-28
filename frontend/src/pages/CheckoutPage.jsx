@@ -11,16 +11,17 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
-  const loginAttemptedRef = useRef(false);
-  const checkoutAttemptedRef = useRef(false);
 
   useEffect(() => {
     const initiateCheckout = async () => {
+      const loginAttempted = sessionStorage.getItem('checkoutLoginAttempted') === 'true';
+      const checkoutAttempted = sessionStorage.getItem('checkoutSessionCreated') === 'true';
+      
       console.log('CheckoutPage useEffect:', { 
         hasUser: !!user, 
         authProcessing, 
-        loginAttempted: loginAttemptedRef.current,
-        checkoutAttempted: checkoutAttemptedRef.current 
+        loginAttempted,
+        checkoutAttempted 
       });
 
       // If authentication is being processed, wait
@@ -30,15 +31,15 @@ const CheckoutPage = () => {
       }
 
       // If not logged in and haven't attempted login yet, redirect to login
-      if (!user && !loginAttemptedRef.current) {
+      if (!user && !loginAttempted) {
         console.log('No user, redirecting to login...');
-        loginAttemptedRef.current = true;
+        sessionStorage.setItem('checkoutLoginAttempted', 'true');
         login(true); // true = go to checkout after login
         return;
       }
 
       // If still no user after login attempt, something went wrong
-      if (!user && loginAttemptedRef.current) {
+      if (!user && loginAttempted) {
         console.log('Login completed but no user found, waiting...');
         return;
       }
