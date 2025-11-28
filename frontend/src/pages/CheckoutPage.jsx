@@ -102,11 +102,10 @@ const CheckoutPage = () => {
       <div className="text-center">
         <Loader2 className="w-12 h-12 text-[#D4AF37] mx-auto mb-4 animate-spin" />
         <h1 className="text-xl font-semibold text-white mb-2">
-          {authProcessing ? 'Completando autenticación...' : 
-           processing ? 'Preparando tu suscripción...' : 'Cargando...'}
+          {redirecting ? 'Preparando tu suscripción...' : 'Cargando...'}
         </h1>
         <p className="text-white/60">
-          {authProcessing ? 'Validando tu sesión' : 'Serás redirigido a la pasarela de pago de Stripe'}
+          {redirecting ? 'Serás redirigido a la pasarela de pago de Stripe' : 'Un momento...'}
         </p>
       </div>
     </div>
