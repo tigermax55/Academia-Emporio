@@ -309,24 +309,8 @@ COURSES = [
     }
 ]
 
-# Subscription plans
+# Subscription plan (single plan only)
 SUBSCRIPTION_PLANS = [
-    {
-        "id": "category",
-        "name": "Plan Categoría",
-        "price": 18.00,
-        "original_price": 54.00,
-        "currency": "eur",
-        "description": "Acceso a una categoría completa",
-        "features": [
-            "Todos los cursos de 1 categoría",
-            "Actualizaciones incluidas",
-            "Acceso de por vida al precio",
-            "Soporte por WhatsApp",
-            "Certificados de finalización"
-        ],
-        "popular": False
-    },
     {
         "id": "complete",
         "name": "Plan Completo",
