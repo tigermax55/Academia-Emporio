@@ -99,7 +99,7 @@ const CatalogPage = ({ onSelectPlan }) => {
     const fetchData = async () => {
       try {
         const [coursesRes, categoriesRes] = await Promise.all([
-          fetch(`${API}/courses`, { credentials: 'include' }),
+          fetch(`${API}/courses`, { headers: getAuthHeaders() }),
           fetch(`${API}/categories`)
         ]);
 
