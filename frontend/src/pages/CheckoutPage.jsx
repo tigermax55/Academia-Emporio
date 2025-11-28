@@ -7,109 +7,75 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const CheckoutPage = () => {
-  const { user, login, authProcessing } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState(null);
-  const [processing, setProcessing] = useState(false);
-
-  // Clean up flags when coming from success or when component unmounts
-  useEffect(() => {
-    return () => {
-      // Only clean up when actually leaving the page, not during re-renders
-      const isLeavingCheckout = !window.location.pathname.includes('/checkout');
-      if (isLeavingCheckout) {
-        console.log('Leaving checkout page, cleaning up flags');
-        sessionStorage.removeItem('checkoutLoginAttempted');
-        sessionStorage.removeItem('checkoutSessionCreated');
-      }
-    };
-  }, []);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     const initiateCheckout = async () => {
-      const loginAttempted = sessionStorage.getItem('checkoutLoginAttempted') === 'true';
-      const checkoutAttempted = sessionStorage.getItem('checkoutSessionCreated') === 'true';
+      console.log('=== CheckoutPage - Initiate Checkout ===');
+      console.log('User:', user?.email || 'Not logged in');
       
-      console.log('CheckoutPage useEffect:', { 
-        hasUser: !!user, 
-        authProcessing, 
-        loginAttempted,
-        checkoutAttempted 
-      });
-
-      // If authentication is being processed, wait
-      if (authProcessing) {
-        console.log('Authentication in progress, waiting...');
+      // If redirecting to Stripe, don't do anything
+      if (redirecting) {
+        console.log('Already redirecting to Stripe, skipping...');
         return;
       }
 
-      // If not logged in and haven't attempted login yet, redirect to login
-      if (!user && !loginAttempted) {
-        console.log('No user, redirecting to login...');
-        sessionStorage.setItem('checkoutLoginAttempted', 'true');
-        login(true); // true = go to checkout after login
-        return;
-      }
-
-      // If still no user after login attempt, something went wrong
-      if (!user && loginAttempted) {
-        console.log('Login completed but no user found, waiting...');
+      // If no user, redirect to login
+      if (!user) {
+        console.log('No user found, redirecting to login with checkout return URL');
+        const redirectUrl = encodeURIComponent(`${window.location.origin}/checkout`);
+        window.location.href = `https://auth.emergentagent.com/?redirect=${redirectUrl}`;
         return;
       }
 
       // If already subscribed, go to catalog
-      if (user && user.subscription?.status === 'active') {
-        console.log('User already has active subscription, redirecting to catalog');
-        sessionStorage.removeItem('checkoutLoginAttempted');
-        sessionStorage.removeItem('checkoutSessionCreated');
+      if (user.subscription?.status === 'active') {
+        console.log('User already has active subscription');
         alert('Ya tienes una suscripción activa');
         navigate('/catalogo');
         return;
       }
 
-      // Create checkout session only if we have a user and haven't tried yet
-      if (user && !checkoutAttempted) {
-        console.log('Creating checkout session for:', user.email);
-        sessionStorage.setItem('checkoutSessionCreated', 'true');
-        setProcessing(true);
-        try {
-          const response = await fetch(`${API}/subscriptions/checkout`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...getAuthHeaders()
-            },
-            body: JSON.stringify({
-              plan_id: 'complete',
-              origin_url: window.location.origin
-            })
-          });
+      // Create checkout session
+      console.log('User authenticated, creating Stripe checkout session...');
+      setRedirecting(true);
+      
+      try {
+        const response = await fetch(`${API}/subscriptions/checkout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeaders()
+          },
+          body: JSON.stringify({
+            plan_id: 'complete',
+            origin_url: window.location.origin
+          })
+        });
 
-          if (response.ok) {
-            const data = await response.json();
-            console.log('Redirecting to Stripe:', data.checkout_url);
-            // Clear flags before redirecting
-            sessionStorage.removeItem('checkoutLoginAttempted');
-            sessionStorage.removeItem('checkoutSessionCreated');
-            window.location.href = data.checkout_url;
-          } else {
-            const errorData = await response.json();
-            console.error('Checkout creation failed:', errorData);
-            setError(errorData.detail || 'Error al crear el checkout');
-            setProcessing(false);
-            sessionStorage.removeItem('checkoutSessionCreated'); // Allow retry on error
-          }
-        } catch (err) {
-          console.error('Checkout error:', err);
-          setError('Error al procesar el pago');
-          setProcessing(false);
-          sessionStorage.removeItem('checkoutSessionCreated'); // Allow retry on error
+        if (response.ok) {
+          const data = await response.json();
+          console.log('✅ Checkout session created successfully!');
+          console.log('🔗 Redirecting to Stripe:', data.checkout_url);
+          window.location.href = data.checkout_url;
+        } else {
+          const errorData = await response.json();
+          console.error('❌ Checkout creation failed:', errorData);
+          setError(errorData.detail || 'Error al crear el checkout');
+          setRedirecting(false);
         }
+      } catch (err) {
+        console.error('❌ Checkout error:', err);
+        setError('Error al procesar el pago');
+        setRedirecting(false);
       }
     };
 
     initiateCheckout();
-  }, [user, login, navigate]);
+  }, [user, navigate, redirecting]);
 
   if (error) {
     return (
