@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Lock, Star, Users, Clock, Search, X, ChevronDown } from 'lucide-react';
-import { useAuth } from '../App';
+import { useAuth, getAuthHeaders } from '../App';
 import Footer from '../components/layout/Footer';
 import WhatsAppButton from '../components/ui/WhatsAppButton';
 
