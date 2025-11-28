@@ -77,6 +77,56 @@ const CheckoutPage = () => {
     initiateCheckout();
   }, [user, login, navigate]);
 
+  // Once user is set after auth, retry checkout
+  useEffect(() => {
+    if (waitingForAuth && user) {
+      console.log('Authentication completed, retrying checkout...');
+      setWaitingForAuth(false);
+      
+      // Check subscription status
+      if (user.subscription?.status === 'active') {
+        alert('Ya tienes una suscripción activa');
+        navigate('/catalogo');
+        return;
+      }
+
+      // Proceed with checkout
+      const createCheckout = async () => {
+        setProcessing(true);
+        try {
+          console.log('Creating checkout session for:', user.email);
+          const response = await fetch(`${API}/subscriptions/checkout`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...getAuthHeaders()
+            },
+            body: JSON.stringify({
+              plan_id: 'complete',
+              origin_url: window.location.origin
+            })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Redirecting to Stripe:', data.checkout_url);
+            window.location.href = data.checkout_url;
+          } else {
+            const errorData = await response.json();
+            setError(errorData.detail || 'Error al crear el checkout');
+            setProcessing(false);
+          }
+        } catch (err) {
+          console.error('Checkout error:', err);
+          setError('Error al procesar el pago');
+          setProcessing(false);
+        }
+      };
+
+      createCheckout();
+    }
+  }, [user, waitingForAuth, navigate]);
+
   if (error) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center px-4">
