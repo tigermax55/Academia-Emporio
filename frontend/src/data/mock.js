@@ -313,22 +313,6 @@ export const UPCOMING_COURSES = [
 
 export const PRICING_PLANS = [
   {
-    id: 'category',
-    name: 'Plan Categoría',
-    price: 18,
-    originalPrice: 54,
-    description: 'Acceso a una categoría completa',
-    features: [
-      'Todos los cursos de 1 categoría',
-      'Actualizaciones incluidas',
-      'Acceso de por vida al precio',
-      'Soporte por WhatsApp',
-      'Certificados de finalización'
-    ],
-    popular: false,
-    cta: 'Elegir Categoría'
-  },
-  {
     id: 'complete',
     name: 'Plan Completo',
     price: 27,
@@ -345,7 +329,7 @@ export const PRICING_PLANS = [
       'Bonus: Sesiones grupales mensuales'
     ],
     popular: true,
-    cta: 'Quiero Acceso Total'
+    cta: 'Acceso Inmediato'
   }
 ];
 
