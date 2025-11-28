@@ -160,12 +160,21 @@ const AppRouter = () => {
         const sessionId = hashParams.get('session_id');
 
         if (sessionId) {
-          // New login from Google
+          // New login from Google - mark as processing
           console.log('Processing new Google login...');
-          await processSessionId(sessionId);
+          setAuthProcessing(true);
+          
+          const userData = await processSessionId(sessionId);
           
           // Clean URL fragment
           window.history.replaceState(null, '', window.location.pathname);
+          
+          // Mark processing complete
+          setAuthProcessing(false);
+          
+          if (userData) {
+            console.log('Authentication completed successfully');
+          }
         } else {
           // Check existing session from localStorage
           const token = localStorage.getItem('session_token');
@@ -188,6 +197,7 @@ const AppRouter = () => {
         }
       } catch (error) {
         console.error('Session check error:', error);
+        setAuthProcessing(false);
       } finally {
         setLoading(false);
       }
