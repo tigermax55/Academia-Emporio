@@ -250,6 +250,21 @@ frontend:
         agent: "testing"
         comment: "✅ TESTED: Catalog page fully functional. Navigation from header works correctly, search input filters courses properly, category dropdown works, 'Limpiar filtros' button appears when no results, course cards display with lock icons, ratings, instructor names, and proper lock status based on authentication. Found 20+ courses displaying correctly with all required elements."
 
+  - task: "Checkout page authentication flow"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/CheckoutPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "Usuario reportó que al hacer login con Gmail, muestra 'redirigiendo a pasarela de pago' pero se queda cargando y vuelve al login"
+      - working: true
+        agent: "main"
+        comment: "FIXED: Race condition arreglada. Ahora CheckoutPage detecta si hay un session_id en el hash y espera a que App.js complete la autenticación antes de proceder. Agregado estado waitingForAuth y segundo useEffect que se ejecuta cuando user se establece después de auth."
+
   - task: "Checkout success page"
     implemented: true
     working: "NA"
