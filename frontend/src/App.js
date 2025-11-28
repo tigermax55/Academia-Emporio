@@ -306,8 +306,12 @@ const AppRouter = () => {
           element={<CatalogPage onSelectPlan={handleSelectPlan} />}
         />
         <Route
+          path="/checkout"
+          element={<CheckoutPage />}
+        />
+        <Route
           path="/checkout/success"
-          element={<CheckoutSuccessPage />}
+          element={<CheckoutSuccessPage />}}
         />
       </Routes>
     </AuthContext.Provider>
