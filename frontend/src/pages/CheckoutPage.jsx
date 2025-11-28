@@ -7,24 +7,20 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const CheckoutPage = () => {
-  const { user, login } = useAuth();
+  const { user, login, authProcessing } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
     const initiateCheckout = async () => {
-      // Check if there's a session_id being processed from URL hash
-      const hashParams = new URLSearchParams(window.location.hash.slice(1));
-      const hasSessionId = hashParams.has('session_id');
-      
-      if (hasSessionId && !user) {
-        // Session is being processed, wait for user to be set
-        console.log('Session ID detected, waiting for authentication to complete...');
+      // If authentication is being processed, wait
+      if (authProcessing) {
+        console.log('Authentication in progress, waiting...');
         return;
       }
 
-      // If not logged in and no session_id, redirect to login with checkout intent
+      // If not logged in, redirect to login with checkout intent
       if (!user) {
         console.log('No user, redirecting to login...');
         login(true); // true = go to checkout after login
