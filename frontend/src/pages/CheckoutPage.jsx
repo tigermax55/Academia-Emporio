@@ -67,7 +67,7 @@ const CheckoutPage = () => {
     };
 
     initiateCheckout();
-  }, [user, login, navigate]);
+  }, [user, login, navigate, authProcessing]);
 
   if (error) {
     return (
