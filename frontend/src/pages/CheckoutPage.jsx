@@ -93,6 +93,10 @@ const CheckoutPage = () => {
     );
   }
 
+  // Check if waiting for auth completion
+  const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const waitingForAuth = hashParams.has('session_id') && !user;
+
   return (
     <div className="min-h-screen bg-black flex items-center justify-center">
       <div className="text-center">
