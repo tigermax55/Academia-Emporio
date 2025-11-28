@@ -11,7 +11,7 @@ import os
 from datetime import datetime, timezone, timedelta
 
 # Get backend URL from frontend .env
-BACKEND_URL = "https://learn-platform-53.preview.emergentagent.com/api"
+BACKEND_URL = "https://payment-loop-fix-1.preview.emergentagent.com/api"
 
 def test_health_check():
     """Test health check endpoint"""

@@ -59,7 +59,7 @@ await page.context.add_cookies([{
     "secure": true,
     "sameSite": "None"
 }]);
-await page.goto("https://learn-platform-53.preview.emergentagent.com/catalogo");
+await page.goto("https://payment-loop-fix-1.preview.emergentagent.com/catalogo");
 ```
 
 ## Expected Behavior

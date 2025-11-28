@@ -107,7 +107,7 @@ async def create_checkout_session(request: Request):
         
         # Parse origin URL from request
         body = await request.json()
-        origin_url = body.get("origin_url", "https://learn-platform-53.preview.emergentagent.com")
+        origin_url = body.get("origin_url", "https://payment-loop-fix-1.preview.emergentagent.com")
         origin = origin_url.rstrip("/")
         
         # Create Stripe Checkout Session for subscription
@@ -214,7 +214,7 @@ async def create_customer_portal(request: Request):
     
     try:
         body = await request.json()
-        return_url = body.get("return_url", "https://learn-platform-53.preview.emergentagent.com/catalogo")
+        return_url = body.get("return_url", "https://payment-loop-fix-1.preview.emergentagent.com/catalogo")
         
         portal_session = stripe.billing_portal.Session.create(
             customer=user.subscription.stripe_customer_id,
