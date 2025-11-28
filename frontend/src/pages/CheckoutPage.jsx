@@ -12,6 +12,19 @@ const CheckoutPage = () => {
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
 
+  // Clean up flags when coming from success or when component unmounts
+  useEffect(() => {
+    return () => {
+      // Only clean up when actually leaving the page, not during re-renders
+      const isLeavingCheckout = !window.location.pathname.includes('/checkout');
+      if (isLeavingCheckout) {
+        console.log('Leaving checkout page, cleaning up flags');
+        sessionStorage.removeItem('checkoutLoginAttempted');
+        sessionStorage.removeItem('checkoutSessionCreated');
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const initiateCheckout = async () => {
       const loginAttempted = sessionStorage.getItem('checkoutLoginAttempted') === 'true';
