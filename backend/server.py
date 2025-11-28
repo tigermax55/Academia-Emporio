@@ -62,7 +62,6 @@ async def startup_event():
     else:
         logger.warning("Stripe not fully configured - missing STRIPE_SECRET_KEY or STRIPE_PRICE_ID")
     logger.info("Academia Emporio API started successfully")
-    logger.info(f"Stripe initialized with webhook: {webhook_url}")
 
 
 # Define Models for status check
