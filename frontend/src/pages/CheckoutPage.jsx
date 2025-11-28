@@ -46,44 +46,51 @@ const CheckoutPage = () => {
 
       // If already subscribed, go to catalog
       if (user && user.subscription?.status === 'active') {
+        console.log('User already has active subscription, redirecting to catalog');
+        sessionStorage.removeItem('checkoutLoginAttempted');
+        sessionStorage.removeItem('checkoutSessionCreated');
         alert('Ya tienes una suscripción activa');
         navigate('/catalogo');
         return;
       }
 
       // Create checkout session only if we have a user and haven't tried yet
-      if (user && !checkoutAttemptedRef.current) {
-        checkoutAttemptedRef.current = true;
+      if (user && !checkoutAttempted) {
+        console.log('Creating checkout session for:', user.email);
+        sessionStorage.setItem('checkoutSessionCreated', 'true');
         setProcessing(true);
         try {
-          console.log('Creating checkout session for:', user.email);
-        const response = await fetch(`${API}/subscriptions/checkout`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...getAuthHeaders()
-          },
-          body: JSON.stringify({
-            plan_id: 'complete',
-            origin_url: window.location.origin
-          })
-        });
+          const response = await fetch(`${API}/subscriptions/checkout`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...getAuthHeaders()
+            },
+            body: JSON.stringify({
+              plan_id: 'complete',
+              origin_url: window.location.origin
+            })
+          });
 
           if (response.ok) {
             const data = await response.json();
             console.log('Redirecting to Stripe:', data.checkout_url);
+            // Clear flags before redirecting
+            sessionStorage.removeItem('checkoutLoginAttempted');
+            sessionStorage.removeItem('checkoutSessionCreated');
             window.location.href = data.checkout_url;
           } else {
             const errorData = await response.json();
+            console.error('Checkout creation failed:', errorData);
             setError(errorData.detail || 'Error al crear el checkout');
             setProcessing(false);
-            checkoutAttemptedRef.current = false; // Allow retry on error
+            sessionStorage.removeItem('checkoutSessionCreated'); // Allow retry on error
           }
         } catch (err) {
           console.error('Checkout error:', err);
           setError('Error al procesar el pago');
           setProcessing(false);
-          checkoutAttemptedRef.current = false; // Allow retry on error
+          sessionStorage.removeItem('checkoutSessionCreated'); // Allow retry on error
         }
       }
     };
