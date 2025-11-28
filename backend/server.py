@@ -121,8 +121,6 @@ api_router.include_router(subscriptions_router)
 api_router.include_router(courses_router)
 api_router.include_router(categories_router)
 api_router.include_router(webhook_router)
-api_router.include_router(courses_router)
-api_router.include_router(categories_router)
 
 # Include the main router in the app
 app.include_router(api_router)
