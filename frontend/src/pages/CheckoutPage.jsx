@@ -11,22 +11,18 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
-  const [waitingForAuth, setWaitingForAuth] = useState(true);
 
   useEffect(() => {
     const initiateCheckout = async () => {
       // Check if there's a session_id being processed from URL hash
       const hashParams = new URLSearchParams(window.location.hash.slice(1));
-      const sessionId = hashParams.get('session_id');
+      const hasSessionId = hashParams.has('session_id');
       
-      if (sessionId) {
+      if (hasSessionId && !user) {
         // Session is being processed, wait for user to be set
         console.log('Session ID detected, waiting for authentication to complete...');
-        setWaitingForAuth(true);
         return;
       }
-      
-      setWaitingForAuth(false);
 
       // If not logged in and no session_id, redirect to login with checkout intent
       if (!user) {
@@ -76,56 +72,6 @@ const CheckoutPage = () => {
 
     initiateCheckout();
   }, [user, login, navigate]);
-
-  // Once user is set after auth, retry checkout
-  useEffect(() => {
-    if (waitingForAuth && user) {
-      console.log('Authentication completed, retrying checkout...');
-      setWaitingForAuth(false);
-      
-      // Check subscription status
-      if (user.subscription?.status === 'active') {
-        alert('Ya tienes una suscripción activa');
-        navigate('/catalogo');
-        return;
-      }
-
-      // Proceed with checkout
-      const createCheckout = async () => {
-        setProcessing(true);
-        try {
-          console.log('Creating checkout session for:', user.email);
-          const response = await fetch(`${API}/subscriptions/checkout`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...getAuthHeaders()
-            },
-            body: JSON.stringify({
-              plan_id: 'complete',
-              origin_url: window.location.origin
-            })
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            console.log('Redirecting to Stripe:', data.checkout_url);
-            window.location.href = data.checkout_url;
-          } else {
-            const errorData = await response.json();
-            setError(errorData.detail || 'Error al crear el checkout');
-            setProcessing(false);
-          }
-        } catch (err) {
-          console.error('Checkout error:', err);
-          setError('Error al procesar el pago');
-          setProcessing(false);
-        }
-      };
-
-      createCheckout();
-    }
-  }, [user, waitingForAuth, navigate]);
 
   if (error) {
     return (
