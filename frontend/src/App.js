@@ -159,11 +159,26 @@ const AppRouter = () => {
         console.log('Current URL:', window.location.href);
         console.log('Current pathname:', window.location.pathname);
         console.log('Current hash:', window.location.hash);
+        console.log('Current search:', window.location.search);
         
-        // Check for session_id in URL fragment (after Google auth redirect)
-        const hashParams = new URLSearchParams(window.location.hash.slice(1));
-        const sessionId = hashParams.get('session_id');
-        console.log('Session ID from hash:', sessionId ? `Found: ${sessionId.substring(0, 20)}...` : 'Not found');
+        // Check for session_id in BOTH hash AND query params (Emergent Auth might use either)
+        let sessionId = null;
+        
+        // Try hash first
+        if (window.location.hash) {
+          const hashParams = new URLSearchParams(window.location.hash.slice(1));
+          sessionId = hashParams.get('session_id');
+          console.log('Checked hash for session_id:', sessionId ? `Found: ${sessionId.substring(0, 20)}...` : 'Not found');
+        }
+        
+        // If not in hash, try query params
+        if (!sessionId && window.location.search) {
+          const queryParams = new URLSearchParams(window.location.search);
+          sessionId = queryParams.get('session_id');
+          console.log('Checked query for session_id:', sessionId ? `Found: ${sessionId.substring(0, 20)}...` : 'Not found');
+        }
+        
+        console.log('Final session_id:', sessionId ? 'FOUND' : 'NOT FOUND');
 
         if (sessionId) {
           // New login from Google - mark as processing
