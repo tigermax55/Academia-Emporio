@@ -16,6 +16,7 @@ const CheckoutPage = () => {
     const initiateCheckout = async () => {
       console.log('=== CheckoutPage - Initiate Checkout ===');
       console.log('User:', user?.email || 'Not logged in');
+      console.log('Redirecting state:', redirecting);
       
       // If redirecting to Stripe, don't do anything
       if (redirecting) {
@@ -23,11 +24,10 @@ const CheckoutPage = () => {
         return;
       }
 
-      // If no user, redirect to login
+      // If no user, redirect to login using the login function from context
       if (!user) {
-        console.log('No user found, redirecting to login with checkout return URL');
-        const redirectUrl = encodeURIComponent(`${window.location.origin}/checkout`);
-        window.location.href = `https://auth.emergentagent.com/?redirect=${redirectUrl}`;
+        console.log('No user found, calling login(true) for checkout flow');
+        login(true); // true = return to checkout after login
         return;
       }
 
