@@ -155,30 +155,36 @@ const AppRouter = () => {
   useEffect(() => {
     const checkSession = async () => {
       try {
-        console.log('=== Checking session on mount ===');
+        console.log('=== App.js - Checking session on mount ===');
+        console.log('Current URL:', window.location.href);
+        console.log('Current pathname:', window.location.pathname);
+        console.log('Current hash:', window.location.hash);
+        
         // Check for session_id in URL fragment (after Google auth redirect)
         const hashParams = new URLSearchParams(window.location.hash.slice(1));
         const sessionId = hashParams.get('session_id');
-        console.log('Session ID from hash:', sessionId ? 'Found' : 'Not found');
+        console.log('Session ID from hash:', sessionId ? `Found: ${sessionId.substring(0, 20)}...` : 'Not found');
 
         if (sessionId) {
           // New login from Google - mark as processing
-          console.log('Processing new Google login, setting authProcessing=true');
+          console.log('🔐 Processing new Google login, setting authProcessing=true');
           setAuthProcessing(true);
           
           const userData = await processSessionId(sessionId);
           
-          // Clean URL fragment
-          window.history.replaceState(null, '', window.location.pathname);
+          // Clean URL fragment AFTER processing
+          console.log('🧹 Cleaning URL fragment');
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
           
           // Mark processing complete
-          console.log('Auth processing complete, setting authProcessing=false, user:', userData?.email);
+          console.log('✅ Auth processing complete, setting authProcessing=false');
+          console.log('👤 User data:', userData ? `${userData.email} (${userData.id})` : 'NULL');
           setAuthProcessing(false);
           
           if (userData) {
-            console.log('Authentication completed successfully for:', userData.email);
+            console.log('✅ Authentication completed successfully for:', userData.email);
           } else {
-            console.error('Authentication failed - no user data returned');
+            console.error('❌ Authentication failed - no user data returned');
           }
         } else {
           // Check existing session from localStorage
