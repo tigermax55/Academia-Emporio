@@ -30,8 +30,6 @@ oauth.register(
     client_kwargs={'scope': 'openid email profile'}
 )
 
-    db = database
-
 
 async def get_current_user(request: Request) -> Optional[User]:
     """Get current user from session token in cookie or header"""
