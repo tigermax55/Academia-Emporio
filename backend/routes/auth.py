@@ -175,3 +175,106 @@ async def logout(request: Request, response: Response):
     )
     
     return {"message": "Logged out successfully"}
+
+
+
+# ============ GOOGLE OAUTH ENDPOINTS ============
+
+@router.get("/google/login")
+async def google_login(request: Request):
+    """Redirect to Google OAuth login"""
+    redirect_uri = request.url_for('google_callback')
+    logger.info(f"Google login initiated, redirect_uri: {redirect_uri}")
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@router.get("/google/callback", name="google_callback")
+async def google_callback(request: Request):
+    """Handle Google OAuth callback"""
+    try:
+        # Get token from Google
+        token = await oauth.google.authorize_access_token(request)
+        user_info = token.get('userinfo')
+        
+        if not user_info:
+            logger.error("No user info received from Google")
+            raise HTTPException(status_code=400, detail="Failed to get user info from Google")
+
+        google_id = user_info['sub']
+        email = user_info['email']
+        name = user_info.get('name', email.split('@')[0])
+        picture = user_info.get('picture')
+
+        logger.info(f"Google OAuth callback for: {email}")
+
+        # Check if user exists
+        existing_user = await db.users.find_one({"email": email})
+        
+        if existing_user:
+            user_id = existing_user["id"]
+            # Update user info
+            await db.users.update_one(
+                {"id": user_id},
+                {
+                    "$set": {
+                        "name": name,
+                        "picture": picture,
+                        "updated_at": datetime.now(timezone.utc)
+                    }
+                }
+            )
+            logger.info(f"Updated existing user: {email}")
+        else:
+            # Create new user
+            user_id = google_id
+            new_user = User(
+                id=user_id,
+                email=email,
+                name=name,
+                picture=picture,
+                subscription=Subscription(),
+                created_at=datetime.now(timezone.utc),
+                updated_at=datetime.now(timezone.utc)
+            )
+            await db.users.insert_one(new_user.dict())
+            logger.info(f"Created new user: {email}")
+
+        # Create session
+        session_token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        
+        # Delete old sessions
+        await db.user_sessions.delete_many({"user_id": user_id})
+        
+        # Insert new session
+        session = UserSession(
+            user_id=user_id,
+            session_token=session_token,
+            expires_at=expires_at
+        )
+        await db.user_sessions.insert_one(session.dict())
+        
+        logger.info(f"Session created for user: {email}")
+
+        # Redirect to frontend
+        frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+        response = RedirectResponse(url=f"{frontend_url}/checkout")
+        
+        # Set cookie
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            max_age=7 * 24 * 60 * 60,  # 7 days
+            path="/"
+        )
+        
+        logger.info(f"Redirecting to: {frontend_url}/checkout")
+        return response
+
+    except Exception as e:
+        logger.error(f"Google OAuth error: {e}")
+        frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+        return RedirectResponse(url=f"{frontend_url}/?error=auth_failed")
