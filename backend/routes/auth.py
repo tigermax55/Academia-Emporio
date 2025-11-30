@@ -176,6 +176,76 @@ async def logout(request: Request, response: Response):
 
 
 
+
+
+# ============ DEV/TEST LOGIN (Sin Google OAuth) ============
+
+@router.get("/dev-login")
+async def dev_login(request: Request, email: str = "demo@academiaemporio.com"):
+    """Login de desarrollo sin OAuth - SOLO PARA TESTING"""
+    try:
+        user_id = f"dev-user-{email.split('@')[0]}"
+        name = email.split('@')[0].title()
+        
+        # Check if user exists
+        existing_user = await db.users.find_one({"email": email})
+        
+        if not existing_user:
+            # Create new user
+            new_user = User(
+                id=user_id,
+                email=email,
+                name=name,
+                picture="https://via.placeholder.com/150",
+                subscription=Subscription(),
+                created_at=datetime.now(timezone.utc),
+                updated_at=datetime.now(timezone.utc)
+            )
+            await db.users.insert_one(new_user.dict())
+            logger.info(f"Created dev user: {email}")
+        else:
+            user_id = existing_user["id"]
+            logger.info(f"Using existing dev user: {email}")
+
+        # Create session
+        session_token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        
+        # Delete old sessions
+        await db.user_sessions.delete_many({"user_id": user_id})
+        
+        # Insert new session
+        session = UserSession(
+            user_id=user_id,
+            session_token=session_token,
+            expires_at=expires_at
+        )
+        await db.user_sessions.insert_one(session.dict())
+        
+        logger.info(f"Dev session created for: {email}")
+
+        # Redirect to checkout
+        frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+        response = RedirectResponse(url=f"{frontend_url}/checkout")
+        
+        # Set cookie
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            max_age=7 * 24 * 60 * 60,
+            path="/"
+        )
+        
+        logger.info(f"Dev login successful, redirecting to checkout")
+        return response
+
+    except Exception as e:
+        logger.error(f"Dev login error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # ============ GOOGLE OAUTH ENDPOINTS ============
 
 @router.get("/google/login")
