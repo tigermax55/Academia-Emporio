@@ -233,10 +233,9 @@ const AppRouter = () => {
   }, [processSessionId]);
 
   const handleLogin = useCallback((goToCheckout = false) => {
-    const redirectPath = goToCheckout ? '/checkout' : '/catalogo';
-    const redirectUrl = encodeURIComponent(window.location.origin + redirectPath);
-    console.log('Redirecting to login, after login will go to:', redirectPath);
-    window.location.href = `https://auth.emergentagent.com/?redirect=${redirectUrl}`;
+    console.log('Redirecting to Google OAuth login...');
+    // Redirect to our backend Google OAuth endpoint
+    window.location.href = `${API}/auth/google/login`;
   }, []);
 
   const handleLogout = useCallback(async () => {
