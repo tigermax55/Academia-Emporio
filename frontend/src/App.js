@@ -155,82 +155,30 @@ const AppRouter = () => {
   useEffect(() => {
     const checkSession = async () => {
       try {
-        console.log('=== App.js - Checking session on mount ===');
-        console.log('Current URL:', window.location.href);
-        console.log('Current pathname:', window.location.pathname);
-        console.log('Current hash:', window.location.hash);
-        console.log('Current search:', window.location.search);
+        console.log('=== Checking session ===');
         
-        // Check for session_id in BOTH hash AND query params (Emergent Auth might use either)
-        let sessionId = null;
+        // Simply check if user is logged in via cookie
+        const response = await fetch(`${API}/auth/me`, {
+          credentials: 'include'  // Important: send cookies
+        });
         
-        // Try hash first
-        if (window.location.hash) {
-          const hashParams = new URLSearchParams(window.location.hash.slice(1));
-          sessionId = hashParams.get('session_id');
-          console.log('Checked hash for session_id:', sessionId ? `Found: ${sessionId.substring(0, 20)}...` : 'Not found');
-        }
-        
-        // If not in hash, try query params
-        if (!sessionId && window.location.search) {
-          const queryParams = new URLSearchParams(window.location.search);
-          sessionId = queryParams.get('session_id');
-          console.log('Checked query for session_id:', sessionId ? `Found: ${sessionId.substring(0, 20)}...` : 'Not found');
-        }
-        
-        console.log('Final session_id:', sessionId ? 'FOUND' : 'NOT FOUND');
-
-        if (sessionId) {
-          // New login from Google - mark as processing
-          console.log('🔐 Processing new Google login, setting authProcessing=true');
-          setAuthProcessing(true);
-          
-          const userData = await processSessionId(sessionId);
-          
-          // Clean URL fragment AFTER processing
-          console.log('🧹 Cleaning URL fragment');
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          
-          // Mark processing complete
-          console.log('✅ Auth processing complete, setting authProcessing=false');
-          console.log('👤 User data:', userData ? `${userData.email} (${userData.id})` : 'NULL');
-          setAuthProcessing(false);
-          
-          if (userData) {
-            console.log('✅ Authentication completed successfully for:', userData.email);
-          } else {
-            console.error('❌ Authentication failed - no user data returned');
-          }
+        if (response.ok) {
+          const userData = await response.json();
+          console.log('✅ User logged in:', userData.email);
+          setUser(userData);
         } else {
-          // Check existing session from localStorage
-          const token = localStorage.getItem('session_token');
-          if (token) {
-            console.log('Found existing session token, validating...');
-            const response = await fetch(`${API}/auth/me`, {
-              headers: getAuthHeaders()
-            });
-            
-            if (response.ok) {
-              const userData = await response.json();
-              console.log('Existing session valid for:', userData.email);
-              setUser(userData);
-            } else {
-              // Token expired, clear it
-              console.log('Session token expired, clearing...');
-              localStorage.removeItem('session_token');
-            }
-          }
+          console.log('No active session');
+          setUser(null);
         }
       } catch (error) {
         console.error('Session check error:', error);
-        setAuthProcessing(false);
       } finally {
         setLoading(false);
       }
     };
 
     checkSession();
-  }, [processSessionId]);
+  }, []);
 
   const handleLogin = useCallback((goToCheckout = false) => {
     console.log('Redirecting to Google OAuth login...');
