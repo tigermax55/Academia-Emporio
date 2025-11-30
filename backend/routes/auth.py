@@ -19,6 +19,7 @@ db = None
 
 def set_db(database):
     global db
+    db = database
 
 # Google OAuth Configuration
 oauth = OAuth()
