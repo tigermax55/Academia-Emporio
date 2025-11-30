@@ -132,12 +132,38 @@ const AppRouter = () => {
     checkSession();
   }, []);
 
-  const handleLogin = useCallback((goToCheckout = false) => {
-    console.log('Redirecting to dev login (no Google OAuth needed for testing)...');
-    // Use dev login endpoint that doesn't require Google OAuth setup
-    // Change to /auth/google/login once you configure Google credentials
-    window.location.href = `${API}/auth/dev-login?email=usuario@test.com`;
-  }, []);
+  const handleLogin = useCallback(async (goToCheckout = false) => {
+    try {
+      console.log('Quick login - creating test user...');
+      
+      const response = await fetch(`${API}/auth/quick-login`, {
+        method: 'POST',
+        credentials: 'include',  // Important for cookies
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const userData = await response.json();
+        console.log('Login successful:', userData.email);
+        setUser(userData);
+        
+        // Redirect based on parameter
+        if (goToCheckout) {
+          navigate('/checkout');
+        } else {
+          navigate('/catalogo');
+        }
+      } else {
+        console.error('Login failed');
+        alert('Error al iniciar sesión. Por favor intenta de nuevo.');
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      alert('Error al iniciar sesión. Por favor intenta de nuevo.');
+    }
+  }, [navigate]);
 
   const handleLogout = useCallback(async () => {
     try {
