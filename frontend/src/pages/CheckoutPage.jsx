@@ -24,10 +24,10 @@ const CheckoutPage = () => {
         return;
       }
 
-      // If no user, redirect to login using the login function from context
+      // If no user, login and stay on checkout
       if (!user) {
-        console.log('No user found, calling login(true) for checkout flow');
-        login(true); // true = return to checkout after login
+        console.log('No user found, initiating login for checkout flow');
+        await login(true); // true = go to checkout after login
         return;
       }
 
