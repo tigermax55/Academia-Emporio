@@ -181,44 +181,36 @@ async def logout(request: Request, response: Response):
 
 # ============ DEV/TEST LOGIN (Sin Google OAuth) ============
 
-@router.get("/dev-login")
-async def dev_login(request: Request, email: str = "demo@academiaemporio.com"):
-    """Login de desarrollo sin OAuth - SOLO PARA TESTING"""
+@router.post("/quick-login")
+async def quick_login(request: Request, response: Response):
+    """Quick login para testing - retorna JSON con token"""
     if db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     try:
-        user_id = f"dev-user-{email.split('@')[0]}"
-        name = email.split('@')[0].title()
+        # Generar email único
+        timestamp = int(datetime.now(timezone.utc).timestamp())
+        email = f"user{timestamp}@test.com"
+        user_id = f"test-user-{timestamp}"
+        name = f"Usuario Test {timestamp}"
         
-        # Check if user exists
-        existing_user = await db.users.find_one({"email": email})
-        
-        if not existing_user:
-            # Create new user
-            new_user = User(
-                id=user_id,
-                email=email,
-                name=name,
-                picture="https://via.placeholder.com/150",
-                subscription=Subscription(),
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
-            )
-            await db.users.insert_one(new_user.dict())
-            logger.info(f"Created dev user: {email}")
-        else:
-            user_id = existing_user["id"]
-            logger.info(f"Using existing dev user: {email}")
+        # Create user
+        new_user = User(
+            id=user_id,
+            email=email,
+            name=name,
+            picture="https://via.placeholder.com/150",
+            subscription=Subscription(),
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc)
+        )
+        await db.users.insert_one(new_user.dict())
+        logger.info(f"Created test user: {email}")
 
         # Create session
         session_token = secrets.token_urlsafe(32)
         expires_at = datetime.now(timezone.utc) + timedelta(days=7)
         
-        # Delete old sessions
-        await db.user_sessions.delete_many({"user_id": user_id})
-        
-        # Insert new session
         session = UserSession(
             user_id=user_id,
             session_token=session_token,
@@ -226,13 +218,9 @@ async def dev_login(request: Request, email: str = "demo@academiaemporio.com"):
         )
         await db.user_sessions.insert_one(session.dict())
         
-        logger.info(f"Dev session created for: {email}")
+        logger.info(f"Session created for: {email}")
 
-        # Redirect to checkout
-        frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:3000")
-        response = RedirectResponse(url=f"{frontend_url}/checkout")
-        
-        # Set cookie
+        # Set cookie in response
         response.set_cookie(
             key="session_token",
             value=session_token,
@@ -243,11 +231,11 @@ async def dev_login(request: Request, email: str = "demo@academiaemporio.com"):
             path="/"
         )
         
-        logger.info(f"Dev login successful, redirecting to checkout")
-        return response
+        # Return user data
+        return UserResponse(**new_user.dict())
 
     except Exception as e:
-        logger.error(f"Dev login error: {e}")
+        logger.error(f"Quick login error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # ============ GOOGLE OAUTH ENDPOINTS ============
