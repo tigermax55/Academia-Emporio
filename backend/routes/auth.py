@@ -183,6 +183,9 @@ async def logout(request: Request, response: Response):
 @router.get("/dev-login")
 async def dev_login(request: Request, email: str = "demo@academiaemporio.com"):
     """Login de desarrollo sin OAuth - SOLO PARA TESTING"""
+    if db is None:
+        raise HTTPException(status_code=500, detail="Database not initialized")
+    
     try:
         user_id = f"dev-user-{email.split('@')[0]}"
         name = email.split('@')[0].title()
