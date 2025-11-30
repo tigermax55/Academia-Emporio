@@ -124,6 +124,13 @@ api_router.include_router(webhook_router)
 # Include the main router in the app
 app.include_router(api_router)
 
+# Session middleware for OAuth (must be before CORS)
+from starlette.middleware.sessions import SessionMiddleware
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.environ.get('SECRET_KEY', 'super-secret-default-key')
+)
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
