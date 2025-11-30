@@ -4,6 +4,11 @@ from typing import Optional
 import logging
 
 from models import User, UserSession, SessionData, UserResponse, Subscription, SubscriptionStatus
+import os
+import secrets
+from authlib.integrations.starlette_client import OAuth
+from fastapi.responses import RedirectResponse
+
 
 logger = logging.getLogger(__name__)
 
