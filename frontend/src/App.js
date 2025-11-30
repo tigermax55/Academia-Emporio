@@ -67,7 +67,6 @@ const LandingPage = ({ onSelectPlan }) => {
 const AppRouter = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [authProcessing, setAuthProcessing] = useState(false);
   const navigate = useNavigate();
 
   // Function to create checkout session
