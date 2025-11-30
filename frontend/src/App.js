@@ -101,54 +101,7 @@ const AppRouter = () => {
     }
   }, []);
 
-  // Process session after Google login
-  const processSessionId = useCallback(async (sessionId) => {
-    try {
-      console.log('Processing session ID from Google login...');
-      
-      // Get session data from Emergent Auth
-      const response = await fetch(
-        'https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data',
-        {
-          headers: {
-            'X-Session-ID': sessionId
-          }
-        }
-      );
-
-      if (response.ok) {
-        const sessionData = await response.json();
-        console.log('Got session data for:', sessionData.email);
-        
-        // Store session in our backend
-        const storeResponse = await fetch(`${API}/auth/session`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(sessionData)
-        });
-
-        if (storeResponse.ok) {
-          const userData = await storeResponse.json();
-          console.log('Session stored, user:', userData.email);
-          
-          // Save token to localStorage
-          localStorage.setItem('session_token', sessionData.session_token);
-          
-          setUser(userData);
-          return userData;
-        } else {
-          console.error('Failed to store session');
-        }
-      } else {
-        console.error('Failed to get session data from Emergent Auth');
-      }
-    } catch (error) {
-      console.error('Session processing error:', error);
-    }
-    return null;
-  }, []);
+  // Google OAuth handles auth via backend redirect + cookie, no need to process session manually
 
   // Check for existing session on mount
   useEffect(() => {
