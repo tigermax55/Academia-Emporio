@@ -133,9 +133,10 @@ const AppRouter = () => {
   }, []);
 
   const handleLogin = useCallback((goToCheckout = false) => {
-    console.log('Redirecting to Google OAuth login...');
-    // Redirect to our backend Google OAuth endpoint
-    window.location.href = `${API}/auth/google/login`;
+    console.log('Redirecting to dev login (no Google OAuth needed for testing)...');
+    // Use dev login endpoint that doesn't require Google OAuth setup
+    // Change to /auth/google/login once you configure Google credentials
+    window.location.href = `${API}/auth/dev-login?email=usuario@test.com`;
   }, []);
 
   const handleLogout = useCallback(async () => {
