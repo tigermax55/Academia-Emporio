@@ -46,6 +46,7 @@ const CheckoutPage = () => {
       try {
         const response = await fetch(`${API}/subscriptions/checkout`, {
           method: 'POST',
+          credentials: 'include',  // Important: send cookies
           headers: {
             'Content-Type': 'application/json',
             ...getAuthHeaders()
